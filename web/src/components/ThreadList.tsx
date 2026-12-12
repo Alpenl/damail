@@ -31,6 +31,7 @@ import { useAccounts, useFolders, useLabels } from '../hooks/data';
 import { useIsCoarsePointer, useIsCompact, useIsMobile } from '../hooks/viewport';
 import { formatSendAt } from '../lib/format';
 import { threadAccounts } from '../lib/threadAccounts';
+import { createThreadLongPress } from '../lib/threadLongPress';
 import { useCompose } from './Compose';
 import { labelName } from './Labels';
 import { SenderAvatar } from './SenderAvatar';
@@ -306,12 +307,17 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
     }
   };
 
+  const [longPress] = useState(createThreadLongPress);
+  useEffect(() => longPress.reset, [listKey, longPress]);
+
   // ---- 右键菜单：右键已勾选的会话时对全部勾选的操作，否则只对这一个（不改变勾选） ----
   const [menu, setMenu] = useState<ThreadMenuTarget | null>(null);
   const openMenu = (e: React.MouseEvent, th: ThreadSummary) => {
     // 按住 Shift 右键仍然是浏览器自己的菜单（复制文字等）
     if (e.shiftKey) return;
     e.preventDefault();
+    // 触屏长按只切换选择，不同时弹出鼠标右键菜单。
+    if (longPress.isTouchMenu(e.nativeEvent)) return;
     const multi = checked.has(th.threadId) && checked.size > 1;
     setMenu({ x: e.clientX, y: e.clientY, multi, threads: multi ? items.filter((x) => checked.has(x.threadId)) : [th] });
   };
@@ -324,39 +330,9 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   itemsRef.current = items;
   const indexById = useMemo(() => new Map(items.map((t, i) => [t.threadId, i])), [items]);
   const drag = useRef<{ start: number; base: Set<string>; on: boolean; x: number; y: number; active: boolean } | null>(null);
-  // 拖选 / 长按结束时松开指针会触发一次 click，不能让它再去打开或勾选会话
+  // 鼠标拖选结束时不再打开或勾选会话
   const suppressClick = useRef(false);
-  // 触屏长按的合成 click 可能在任意时长后到达，不能从按住时开始计时。
-  const suppressTouchClick = useRef(false);
   const [dragging, setDragging] = useState(false);
-  const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const cancelLongPress = () => {
-    if (longPress.current) {
-      window.clearTimeout(longPress.current.timer);
-      longPress.current = null;
-    }
-  };
-  useEffect(() => cancelLongPress, []);
-
-  const startTouchLongPress = (e: React.PointerEvent, threadId: string) => {
-    suppressTouchClick.current = false;
-    if (e.pointerType !== 'touch') return;
-    cancelLongPress();
-    const x = e.clientX;
-    const y = e.clientY;
-    const timer = window.setTimeout(() => {
-      longPress.current = null;
-      suppressTouchClick.current = true;
-      toggle(threadId, false);
-    }, 500);
-    longPress.current = { timer, x, y };
-  };
-
-  const moveTouchLongPress = (e: React.PointerEvent) => {
-    const lp = longPress.current;
-    if (!lp) return;
-    if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) cancelLongPress();
-  };
 
   /** 按当前指针位置更新拖选范围（指针拖出列表上下边缘时按边缘那一行算） */
   const applyDrag = () => {
@@ -439,7 +415,7 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
 
   const onScroll = (e: React.UIEvent<HTMLElement>) => {
     const el = e.currentTarget;
-    cancelLongPress();
+    longPress.cancel();
     if (menu) setMenu(null);
     scrollTop.current = el.scrollTop;
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 300 && query.hasNextPage && !query.isFetchingNextPage) {
@@ -453,19 +429,17 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
       <div
         className={`thread-item${th.threadId === selected ? ' active' : ''}${isChecked ? ' checked' : ''}${th.threadId === menuTarget ? ' context' : ''}${th === items[0] ? ' first' : ''}${th === items.at(-1) ? ' last' : ''}`}
         data-index={indexById.get(th.threadId)}
+        onPointerDownCapture={longPress.reset}
         onPointerDown={(e) => {
           startDrag(e, th.threadId);
-          startTouchLongPress(e, th.threadId);
+          if (e.pointerType === 'touch' && e.isPrimary) longPress.start(e, () => toggle(th.threadId, false));
         }}
-        onPointerMove={moveTouchLongPress}
-        onPointerUp={cancelLongPress}
-        onPointerCancel={cancelLongPress}
+        onPointerMove={longPress.move}
+        onPointerUp={longPress.cancel}
+        onPointerCancel={longPress.cancel}
         onContextMenu={(e) => openMenu(e, th)}
+        onClickCapture={longPress.captureClick}
         onClick={(e) => {
-          if (suppressTouchClick.current) {
-            suppressTouchClick.current = false;
-            return;
-          }
           if (suppressClick.current) return;
           // 已经在多选时，点击整行等于勾选，避免误打开
           if (checked.size && !e.metaKey && !e.ctrlKey) return toggle(th.threadId, e.shiftKey);

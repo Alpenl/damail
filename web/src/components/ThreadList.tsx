@@ -328,6 +328,8 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   const drag = useRef<{ start: number; base: Set<string>; on: boolean; x: number; y: number; active: boolean } | null>(null);
   // 拖选 / 长按结束时松开指针会触发一次 click，不能让它再去打开或勾选会话
   const suppressClick = useRef(false);
+  // 触屏长按的合成 click 可能在任意时长后到达，不能从按住时开始计时。
+  const suppressTouchClick = useRef(false);
   const [dragging, setDragging] = useState(false);
   const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
   const cancelLongPress = () => {
@@ -339,14 +341,14 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   useEffect(() => cancelLongPress, []);
 
   const startTouchLongPress = (e: React.PointerEvent, threadId: string) => {
+    suppressTouchClick.current = false;
     if (e.pointerType !== 'touch') return;
     cancelLongPress();
     const x = e.clientX;
     const y = e.clientY;
     const timer = window.setTimeout(() => {
       longPress.current = null;
-      suppressClick.current = true;
-      window.setTimeout(() => (suppressClick.current = false), 300);
+      suppressTouchClick.current = true;
       toggle(threadId, false);
     }, 500);
     longPress.current = { timer, x, y };
@@ -463,6 +465,10 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
         onPointerCancel={cancelLongPress}
         onContextMenu={(e) => openMenu(e, th)}
         onClick={(e) => {
+          if (suppressTouchClick.current) {
+            suppressTouchClick.current = false;
+            return;
+          }
           if (suppressClick.current) return;
           // 已经在多选时，点击整行等于勾选，避免误打开
           if (checked.size && !e.metaKey && !e.ctrlKey) return toggle(th.threadId, e.shiftKey);

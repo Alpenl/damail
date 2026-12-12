@@ -22,6 +22,11 @@ body,
   overflow-x: clip;
 }
 
+/* 地址栏伸缩或回弹时露出的页面底色与根元素的 theme-color 一致。 */
+body {
+  background-color: inherit;
+}
+
 /* ---- 共享页面布局工具类（供 Wave 2 复用） ---- */
 
 .page-pad {

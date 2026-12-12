@@ -31,13 +31,15 @@ const isDark = () => mode === 'dark' || (mode === 'system' && darkQuery.matches)
 export const THEME_COLORS = { light: '#F0F4FA', dark: '#1A1D24' } as const;
 
 function syncThemeColor(dark: boolean) {
+  const color = dark ? THEME_COLORS.dark : THEME_COLORS.light;
+  document.documentElement.style.backgroundColor = color;
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta && document.head) {
     meta = document.createElement('meta');
     meta.name = 'theme-color';
     document.head.appendChild(meta);
   }
-  if (meta) meta.content = dark ? THEME_COLORS.dark : THEME_COLORS.light;
+  if (meta) meta.content = color;
 }
 
 function apply() {

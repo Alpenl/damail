@@ -18,8 +18,10 @@
         var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        var themeColor = dark ? '#1A1D24' : '#F0F4FA';
+        document.documentElement.style.backgroundColor = themeColor;
         var themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.setAttribute('content', dark ? '#1A1D24' : '#F0F4FA');
+        if (themeMeta) themeMeta.content = themeColor;
         try {
           var accent = localStorage.getItem('damail.accent');
           if (/^#[0-9a-f]{6}$/i.test(accent || '')) document.documentElement.style.setProperty('--mh-accent', accent);

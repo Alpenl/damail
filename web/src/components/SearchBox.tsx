@@ -468,7 +468,7 @@ export function SearchBox({ q, aiMode, narrow, placeholder, onSearch }: Props) {
   return (
     <div
       className={`mail-search-box${isMobile ? ' is-mobile' : ''}${isCoarsePointer ? ' is-coarse' : ''}`}
-      style={{ flex: 1, minWidth: 0, maxWidth: isMobile ? 'none' : 600, marginLeft: isMobile ? 0 : 'auto', position: 'relative' }}
+      style={{ flex: narrow ? '1 1 170px' : 1, minWidth: 0, maxWidth: isMobile ? 'none' : 600, marginLeft: isMobile ? 0 : 'auto', position: 'relative' }}
     >
       <Input
         ref={ref}

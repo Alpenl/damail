@@ -113,7 +113,14 @@ export function MailPage() {
     <Flex vertical className="mail-page" style={{ height: '100%' }}>
       {showSearchBar && (
         <>
-          <Flex align="center" gap={12} className="mail-search-bar" style={{ padding: '10px 16px', borderBottom: `1px solid ${token.colorSplit}`, flex: 'none' }}>
+          <Flex
+            className="mail-search-bar"
+            align="center"
+            justify={compact ? 'center' : undefined}
+            wrap={compact ? 'wrap' : 'nowrap'}
+            gap={compact ? 8 : 12}
+            style={{ padding: compact ? '8px 10px' : '10px 16px', borderBottom: `1px solid ${token.colorSplit}`, flex: 'none' }}
+          >
             {!compact && (
               <Typography.Title level={5} ellipsis style={{ margin: 0, minWidth: 0, flex: '0 1 auto', maxWidth: 280 }}>
                 {title}

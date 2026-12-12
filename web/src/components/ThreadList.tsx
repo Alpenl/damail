@@ -10,7 +10,6 @@ import {
   EyeOutlined,
   FolderOpenOutlined,
   MoreOutlined,
-  PaperClipOutlined,
   RollbackOutlined,
   SearchOutlined,
   ShareAltOutlined,
@@ -30,13 +29,13 @@ import { api, threadBatchAction, withCopies, type ThreadBatchAction, type Thread
 import { t } from '../i18n';
 import { useAccounts, useFolders, useLabels } from '../hooks/data';
 import { useIsCoarsePointer, useIsCompact, useIsMobile } from '../hooks/viewport';
-import { colorFor, formatSendAt, shortDate } from '../lib/format';
+import { formatSendAt } from '../lib/format';
+import { threadAccounts } from '../lib/threadAccounts';
 import { useCompose } from './Compose';
-import { WaitingLine } from './FollowUp';
-import { InsightTags } from './Insight';
-import { LabelTags, labelName } from './Labels';
+import { labelName } from './Labels';
 import { SenderAvatar } from './SenderAvatar';
 import { ThreadContextMenu, type ThreadMenuTarget } from './ThreadContextMenu';
+import { ThreadRowContent } from './ThreadRowContent';
 
 const FOLLOW_UP_PRESETS = ['1', '3', '7'] as const;
 
@@ -102,7 +101,6 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   const isCoarsePointer = useIsCoarsePointer();
   const showTouchMenu = isCompact || isCoarsePointer;
   const [boxRef, height] = useElementHeight<HTMLDivElement>();
-  const multiAccount = (accounts.data?.length ?? 0) > 1;
   const accountById = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.id, a])), [accounts.data]);
 
   // 同步目标：单个邮箱或文件夹视图只同步该邮箱；全部邮箱视图同步所有已启用邮箱
@@ -450,7 +448,6 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   };
 
   const renderItem = (th: ThreadSummary) => {
-    const sender = th.participants.length ? th.participants.join(t.threads.participantSep) : th.from.name || th.from.address || t.threads.unknownSender;
     const isChecked = checked.has(th.threadId);
     return (
       <div
@@ -496,52 +493,7 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
             <SenderAvatar address={th.from.address} name={th.from.name || th.from.address || '?'} />
           )}
         </button>
-        <div className="thread-body">
-          <div className="line thread-line-top">
-            {th.unread ? <span className="unread-dot" /> : <span className="unread-spacer" style={{ width: 8, flex: 'none' }} />}
-            <Typography.Text strong={th.unread} className="ellipsis" style={{ flex: 1 }}>
-              {sender}
-            </Typography.Text>
-            {th.messageCount > 1 && (
-              <Typography.Text type="secondary" className="thread-count" style={{ flex: 'none' }}>
-                {th.messageCount}
-              </Typography.Text>
-            )}
-            {th.hasAttachments && <PaperClipOutlined style={{ color: token.colorTextSecondary, flex: 'none' }} />}
-            {th.flagged && <StarFilled style={{ color: token.colorWarning, flex: 'none' }} />}
-            <Typography.Text type="secondary" style={{ fontSize: 12, flex: 'none' }}>
-              {shortDate(th.lastDate)}
-            </Typography.Text>
-          </div>
-          <div className="line thread-line-subject" style={{ paddingLeft: 14, marginTop: 2 }}>
-            <Typography.Text strong={th.unread} className="ellipsis thread-subject">
-              {th.subject || t.threads.noSubject}
-            </Typography.Text>
-            <span className="thread-tags">
-              <InsightTags insight={th.insight} risk={th.risk} />
-              <LabelTags labels={th.labels} />
-              {multiAccount &&
-                th.accountIds.map((id) => {
-                  const acc = accountById.get(id);
-                  return acc ? (
-                    <span key={id} className="thread-account" title={acc.email}>
-                      <i style={{ background: acc.color ?? colorFor(acc.id) }} />
-                      <span>{acc.name}</span>
-                    </span>
-                  ) : null;
-                })}
-            </span>
-          </div>
-          <div className="line thread-line-snippet" style={{ paddingLeft: 14, marginTop: 2 }}>
-            {th.waiting ? (
-              <WaitingLine waiting={th.waiting} />
-            ) : (
-              <Typography.Text type="secondary" className="ellipsis" style={{ fontSize: 13 }}>
-                {th.snippet || ' '}
-              </Typography.Text>
-            )}
-          </div>
-        </div>
+        <ThreadRowContent thread={th} accounts={threadAccounts(th.accountIds, accountById, scopedToSingle)} />
       </div>
     );
   };
@@ -684,8 +636,9 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
       />
       {checked.size ? (
         <>
-          <Typography.Text strong ellipsis style={{ minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap' }}>
-            {t.threads.selected(checked.size)}
+          <Typography.Text strong ellipsis aria-label={t.threads.selected(checked.size)} style={{ minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap' }}>
+            <span className="thread-selected-label">{t.threads.selected(checked.size)}</span>
+            <span className="thread-selected-count">{checked.size}</span>
           </Typography.Text>
           <Flex gap={isMobile ? 0 : 2} align="center" style={{ marginLeft: 'auto', flex: 'none' }}>
             {inJunk ? batchButton('inbox', t.threads.moveToInbox, <InboxOutlined />) : batchButton('archive', t.threads.archive, <ContainerOutlined />)}
@@ -712,7 +665,7 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
         <>
           <Typography.Text type="secondary" ellipsis style={{ fontSize: 12, flex: 1, minWidth: 0 }}>
             {query.hasNextPage ? t.threads.loaded(items.length) : t.threads.total(items.length)}
-            {items.length > 0 && !isMobile && !isCoarsePointer && ` · ${t.threads.dragHint}`}
+            {items.length > 0 && !isMobile && !isCoarsePointer && <span className="thread-drag-hint"> · {t.threads.dragHint}</span>}
           </Typography.Text>
           {filterable && (
             <Segmented
@@ -743,7 +696,7 @@ export function ThreadList({ view, accountId, folderId, inTrash, inJunk, q, sele
   );
 
   return (
-    <Flex vertical style={{ height: '100%', flex: 1, minHeight: 0 }}>
+    <Flex vertical className="thread-panel" style={{ height: '100%', flex: 1, minHeight: 0 }}>
       {toolbar}
       <ThreadContextMenu target={menu} inTrash={inTrash} inJunk={inJunk} onClose={() => setMenu(null)} onOpen={onSelect} runBatch={(a, ids) => void runBatch(a, ids)} />
       <div ref={boxRef} className={`thread-list${dragging ? ' dragging' : ''}`} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>

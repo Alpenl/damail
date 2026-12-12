@@ -121,7 +121,7 @@
   z-index: 20;
   box-sizing: border-box;
   min-height: calc(48px + var(--sat));
-  padding: var(--sat) max(6px, var(--sar)) 0 max(4px, var(--sal));
+  padding: var(--sat) 6px 0 4px;
   border-bottom: 1px solid var(--ant-color-split);
   background: color-mix(in srgb, var(--ant-color-bg-container) 92%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -192,6 +192,12 @@
 /* ---- 移动端专属断点 (< 768px) ---- */
 
 @media (max-width: 767px) {
+  .thread-panel,
+  .ai-search-results {
+    box-sizing: border-box;
+    padding-bottom: var(--sab);
+  }
+
   /* 搜索栏与条件栏 */
   .mail-search-bar {
     padding: 8px 12px !important;

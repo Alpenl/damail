@@ -99,13 +99,19 @@ body {
 
 /* ---- 平板外壳 (768px - 1023px)：保留图标栏，二级菜单走浮层抽屉 ---- */
 
+/* 手机横屏也可能进入平板布局，图标栏、内容区和抽屉共用同一块安全区域。 */
+.app-shell.is-tablet.ant-layout {
+  box-sizing: border-box;
+  padding: var(--sat) var(--sar) var(--sab) var(--sal);
+}
+
 .app-shell.is-tablet > .app-rail + .app-canvas.ant-layout-content {
   margin-left: 8px;
 }
 
 /* 平板抽屉从 .app-rail (8px + 68px) + 8px 间距右侧滑出，不遮挡左侧图标栏，且可继续点击图标栏切分区 */
 .ant-drawer.tablet-nav-drawer {
-  inset-inline-start: 84px;
+  inset: var(--sat) var(--sar) var(--sab) calc(var(--sal) + 84px);
   overflow: hidden;
 }
 
@@ -117,7 +123,7 @@ body {
 .ant-drawer.tablet-nav-drawer > .ant-drawer-content-wrapper {
   top: 8px;
   bottom: 8px;
-  max-width: calc(100vw - 92px) !important;
+  max-width: calc(100% - 8px) !important;
   border-radius: calc(20px * var(--mh-r));
   overflow: hidden;
 }
@@ -141,7 +147,10 @@ body {
   flex: none;
 }
 
-.tablet-nav-drawer .app-nav.ant-menu,
+.tablet-nav-drawer .app-nav.ant-menu {
+  padding-bottom: 12px;
+}
+
 .mobile-nav-drawer .app-nav.ant-menu {
   padding-bottom: calc(12px + var(--sab));
 }
@@ -158,7 +167,9 @@ body {
 .app-shell.is-mobile > .app-canvas.ant-layout-content:has(> .app-page > .reports-page) {
   flex: 1;
   min-height: 0;
+  box-sizing: border-box;
   width: 100%;
+  padding-inline: var(--sal) var(--sar);
   margin: 0;
   border: 0;
   border-radius: 0;
